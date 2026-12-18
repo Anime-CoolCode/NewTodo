@@ -1,0 +1,127 @@
+
+# ==========================================
+# FLUTTER / DART
+# ==========================================
+
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pubignore
+
+# Flutter generated files
+**/generated_plugin_registrant.dart
+
+# ==========================================
+# ANDROID
+# ==========================================
+
+**/android/.gradle/
+**/android/local.properties
+**/android/captures/
+**/android/key.properties
+**/android/*.jks
+**/android/*.keystore
+
+# ==========================================
+# IOS / MACOS
+# ==========================================
+
+**/ios/Flutter/.last_build_id
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/
+**/macos/Pods/
+**/macos/Flutter/ephemeral/
+
+# Xcode
+**/*.xcuserstate
+**/xcuserdata/
+**/DerivedData/
+**/*.mode1v3
+**/*.mode2v3
+**/*.perspectivev3
+
+# ==========================================
+# GO
+# ==========================================
+
+# Binaries
+/backend/bin/
+/backend/dist/
+/backend/*.exe
+/backend/*.out
+/backend/*.test
+
+# Go workspace
+go.work
+go.work.sum
+
+# Coverage and profiling
+coverage.out
+coverage.html
+*.prof
+
+# ==========================================
+# ENVIRONMENT / SECRETS
+# ==========================================
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ==========================================
+# DOCKER
+# ==========================================
+
+# Local overrides
+docker-compose.override.yml
+
+# ==========================================
+# IDE / EDITORS
+# ==========================================
+
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# ==========================================
+# OPERATING SYSTEM
+# ==========================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ==========================================
+# LOGS / TEMPORARY FILES
+# ==========================================
+
+*.log
+*.tmp
+*.temp
+*.bak
+*.cache
+
+# ==========================================
+# TEST / BUILD ARTIFACTS
+# ==========================================
+
+/tmp/
+/coverage/

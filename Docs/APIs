@@ -1,0 +1,13 @@
+{
+    "Backend " :
+    {
+        "Login" : "/auth/login",
+        "Logout" : "/auth/logout",
+        "Register" : "/auth/register"
+    },
+    
+    "Frontend" : 
+    {
+
+    }
+}
