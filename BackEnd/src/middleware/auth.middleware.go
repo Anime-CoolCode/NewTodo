@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"os"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt"
@@ -29,5 +30,9 @@ func AuthMiddleware(c fiber.Ctx) error {
 			"error": "Unauthorized",
 		})
 	}
+
+	claims := token.Claims.(jwt.MapClaims)
+
+	if claims["exp"].(float64) < float64(time.Now())
 
 }
