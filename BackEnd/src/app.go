@@ -19,7 +19,7 @@ func SetupApp() *fiber.App {
 
 	db.ConnectDB()
 
-	app.Get("/", func(c fiber.Ctx) error {
+	app.Get("/TodoFk", func(c fiber.Ctx) error {
 		return c.SendString("hello")
 	})
 
