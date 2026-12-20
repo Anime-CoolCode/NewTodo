@@ -33,6 +33,14 @@ func AuthMiddleware(c fiber.Ctx) error {
 
 	claims := token.Claims.(jwt.MapClaims)
 
-	if claims["exp"].(float64) < float64(time.Now())
+	if claims["exp"].(float64) < float64(time.Now().Unix()) {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Token expired",
+		})
+	}
+
+	c.Locals("userId", claims["userId"])
+
+	return c.Next()
 
 }
