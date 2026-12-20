@@ -1,4 +1,4 @@
-package controllers
+package controller
 
 import (
 	"os"
@@ -97,4 +97,15 @@ func Login(c fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{"message": "User succesfully logged in"})
 
+}
+
+func logout(c fiber.Ctx) error {
+	c.Cookie(&fiber.Cookie{
+		Name:     "jwt",
+		Value:    "",
+		Expires:  time.Now().Add(-time.Hour),
+		HTTPOnly: true,
+	})
+
+	return c.JSON(fiber.Map{"message": "Logged out succesfully"})
 }
