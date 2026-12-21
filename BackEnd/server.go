@@ -20,5 +20,5 @@ func main() {
 
 	app := src.SetupApp()
 	println("Server Started")
-	app.Listen(port)
+	app.Listen("127.0.0.1:3000")
 }

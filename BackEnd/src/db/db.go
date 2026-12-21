@@ -44,6 +44,6 @@ func ConnectDB() {
 
 }
 
-func getCollection(name string) *mongo.Collection {
+func GetCollection(name string) *mongo.Collection {
 	return DB.Collection(name)
 }
