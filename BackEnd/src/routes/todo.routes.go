@@ -1,17 +1,17 @@
 package routes
 
 import (
-	"todo/src/controller"
+	controllers "todo/src/controllers"
 	"todo/src/middleware"
 
 	"github.com/gofiber/fiber/v3"
 )
 
-func TodoRoutes(app *fiber.App) {
+func TodoRoutes(app fiber.Router) {
 	todo := app.Group("/todo", middleware.AuthMiddleware)
 
-	todo.Get("/", controller.GetTodos)
-	todo.Post("/", controller.AddTodo)
-	todo.Delete("/:id", controller.DeleteTodo)
-	todo.Put("/", controller.UpdateTodo)
+	todo.Get("/", controllers.GetTodos)
+	todo.Post("/", controllers.AddTodo)
+	todo.Delete("/:id", controllers.DeleteTodo)
+	todo.Put("/", controllers.UpdateTodo)
 }

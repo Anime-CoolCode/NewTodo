@@ -1,4 +1,4 @@
-package controller
+package controllers
 
 import (
 	"os"
@@ -99,7 +99,7 @@ func Login(c fiber.Ctx) error {
 
 }
 
-func logout(c fiber.Ctx) error {
+func Logout(c fiber.Ctx) error {
 	c.Cookie(&fiber.Cookie{
 		Name:     "jwt",
 		Value:    "",
@@ -108,4 +108,10 @@ func logout(c fiber.Ctx) error {
 	})
 
 	return c.JSON(fiber.Map{"message": "Logged out succesfully"})
+}
+
+func HealthCheck(c fiber.Ctx) error {
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "health Ok",
+	})
 }

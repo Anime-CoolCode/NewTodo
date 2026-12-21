@@ -16,6 +16,7 @@ func SetupApp() *fiber.App {
 	if err != nil {
 		log.Fatal("Error loading env files")
 	}
+	App := app.Group("/Todo")
 
 	db.ConnectDB()
 
@@ -23,7 +24,8 @@ func SetupApp() *fiber.App {
 		return c.SendString("hello")
 	})
 
-	routes.AuthRoutes(app)
+	routes.AuthRoutes(App)
+	routes.TodoRoutes(App)
 
 	return app
 
