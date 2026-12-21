@@ -13,5 +13,5 @@ func TodoRoutes(app fiber.Router) {
 	todo.Get("/", controllers.GetTodos)
 	todo.Post("/", controllers.AddTodo)
 	todo.Delete("/:id", controllers.DeleteTodo)
-	todo.Put("/", controllers.UpdateTodo)
+	todo.Put("/:id", controllers.UpdateTodo)
 }

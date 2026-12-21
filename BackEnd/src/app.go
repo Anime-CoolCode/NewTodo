@@ -16,7 +16,7 @@ func SetupApp() *fiber.App {
 	if err != nil {
 		log.Fatal("Error loading env files")
 	}
-	App := app.Group("/Todo")
+	App := app.Group("/TodoFk")
 
 	db.ConnectDB()
 

@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"os"
 	"time"
 	"todo/src/db"
@@ -9,10 +10,13 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt"
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
 
-var jwt_secret = []byte(os.Getenv("JWT_SECRET"))
+func getJWTSecret() []byte {
+	return []byte(os.Getenv("JWT_SECRET"))
+}
 
 func RegisterUser(c fiber.Ctx) error {
 	type request struct {
@@ -21,7 +25,7 @@ func RegisterUser(c fiber.Ctx) error {
 	}
 	var body request
 
-	if err := c.Bind().Body(body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Cannot parse request",
 		})
@@ -29,9 +33,14 @@ func RegisterUser(c fiber.Ctx) error {
 
 	var existinguser models.User
 	err := db.DB.Collection("users").FindOne(c.Context(), bson.M{"email": body.Email}).Decode(&existinguser)
-	if err != nil {
+	if err == nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "User already exists",
+		})
+	}
+	if !errors.Is(err, mongo.ErrNoDocuments) {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Database error",
 		})
 	}
 	hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(body.Password), 14)
@@ -58,7 +67,7 @@ func Login(c fiber.Ctx) error {
 	}
 	var body request
 
-	if err := c.Bind().Body(body); err != nil {
+	if err := c.Bind().Body(&body); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Cannot parse request",
 		})
@@ -68,29 +77,33 @@ func Login(c fiber.Ctx) error {
 	err := db.DB.Collection("users").FindOne(c.Context(), bson.M{"email": body.Email}).Decode(&user)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid credentials",
+			"error": "invalid credentials 0",
 		})
 	}
-	newPassword, _ := bcrypt.GenerateFromPassword([]byte(body.Password), 14)
 
-	oldPassword := []byte(user.Password)
-
-	if err := bcrypt.CompareHashAndPassword(newPassword, oldPassword); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(body.Password)); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "invalid credentials",
 		})
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user": user.Email,
-		"exp":  time.Now().Add(time.Hour * 24).Unix(),
+		"userId": user.Id.Hex(),
+		"user":   user.Email,
+		"exp":    time.Now().Add(time.Hour * 24).Unix(),
 	})
 
-	t, err := token.SignedString(jwt_secret)
+	t, err := token.SignedString(getJWTSecret())
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "could not generate token",
+		})
+	}
 
 	c.Cookie(&fiber.Cookie{
 		Name:     "jwt",
 		Value:    t,
+		Path:     "/",
 		Expires:  time.Now().Add(time.Hour * 24),
 		HTTPOnly: true,
 	})
@@ -103,6 +116,7 @@ func Logout(c fiber.Ctx) error {
 	c.Cookie(&fiber.Cookie{
 		Name:     "jwt",
 		Value:    "",
+		Path:     "/",
 		Expires:  time.Now().Add(-time.Hour),
 		HTTPOnly: true,
 	})

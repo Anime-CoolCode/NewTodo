@@ -18,7 +18,7 @@ func AddTodo(c fiber.Ctx) error {
 	}
 	var message messageBody
 
-	err := c.Bind().Body(message)
+	err := c.Bind().Body(&message)
 	if err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
 			"err": "cannot parse json",
@@ -62,8 +62,8 @@ func GetTodos(c fiber.Ctx) error {
 		})
 	}
 
-	var todos []bson.M
-	if err := cursor.All(c.Context(), todos); err != nil {
+	todos := []bson.M{}
+	if err := cursor.All(c.Context(), &todos); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "cannot parse Todos",
 		})
@@ -87,8 +87,8 @@ func DeleteTodo(c fiber.Ctx) error {
 	}
 
 	filter := bson.M{
-		"_id":      userId,
-		"objectId": objId,
+		"_id":    objId,
+		"userId": userId,
 	}
 
 	result, err := db.DB.Collection("todos").DeleteOne(c.Context(), filter)
@@ -128,7 +128,7 @@ func UpdateTodo(c fiber.Ctx) error {
 		})
 	}
 
-	if err := c.Bind().Body(message); err != nil {
+	if err := c.Bind().Body(&message); err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
 			"error": "could not parse body",
 		})
