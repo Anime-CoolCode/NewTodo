@@ -120,7 +120,9 @@ func Login(c fiber.Ctx) error {
 }
 
 func Logout(c fiber.Ctx) error {
-	sessionId := c.Get("sessionid")
+	sessionId := c.Locals("sessionid").(string)
+
+	println("Session ID : ", sessionId)
 
 	err := db.RedisRemoveSession(c, sessionId)
 	if err != redis.Nil && err != nil {

@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"log"
 	"todo/src/db"
 
 	"github.com/gofiber/fiber/v3"
@@ -27,6 +28,9 @@ func AuthMiddleware(c fiber.Ctx) error {
 	}
 
 	c.Locals("userid", message)
+
+	log.Println("\t\tSession ID : ", body.SessionId)
+
 	c.Locals("sessionid", body.SessionId)
 	return c.Next()
 
