@@ -18,4 +18,5 @@ func AuthRoutes(app fiber.Router) {
 	auth.Post("/login", controllers.Login)
 	auth.Post("/logout", middleware.AuthMiddleware, controllers.Logout)
 	auth.Get("/health", controllers.HealthCheck)
+	auth.Post("/testloggedin", middleware.AuthMiddleware, controllers.LoggedInCheck)
 }

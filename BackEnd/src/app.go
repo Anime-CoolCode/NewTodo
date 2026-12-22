@@ -19,6 +19,7 @@ func SetupApp() *fiber.App {
 	App := app.Group("")
 
 	db.ConnectDB()
+	db.ConnectRedis()
 
 	app.Get("", func(c fiber.Ctx) error {
 		return c.SendString("hello")

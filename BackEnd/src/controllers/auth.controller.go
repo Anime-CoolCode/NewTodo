@@ -137,3 +137,9 @@ func HealthCheck(c fiber.Ctx) error {
 		"message": "health Ok",
 	})
 }
+
+func LoggedInCheck(c fiber.Ctx) error {
+	return c.JSON(fiber.Map{
+		"message": "If you are seeing this sessionID is valid",
+	})
+}
