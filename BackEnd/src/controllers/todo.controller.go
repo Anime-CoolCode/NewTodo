@@ -9,7 +9,7 @@ import (
 )
 
 func AddTodo(c fiber.Ctx) error {
-	userId := c.Locals("userId")
+	userId := c.Locals("userid")
 
 	type messageBody struct {
 		Title       string `json:"Title"`

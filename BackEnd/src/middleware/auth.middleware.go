@@ -29,7 +29,7 @@ func AuthMiddleware(c fiber.Ctx) error {
 
 	c.Locals("userid", message)
 
-	log.Println("\t\tSession ID : ", body.SessionId)
+	log.Println("\t\tSession ID : ", message)
 
 	c.Locals("sessionid", body.SessionId)
 	return c.Next()
