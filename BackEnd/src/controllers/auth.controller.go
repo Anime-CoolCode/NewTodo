@@ -1,28 +1,26 @@
 package controllers
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
-	"os"
 	"time"
 	"todo/src/db"
 	"todo/src/models"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/golang-jwt/jwt"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
 
-func getJWTSecret() []byte {
-	return []byte(os.Getenv("JWT_SECRET"))
+type request struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
 func RegisterUser(c fiber.Ctx) error {
-	type request struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+
 	var body request
 
 	if err := c.Bind().Body(&body); err != nil {
@@ -61,11 +59,9 @@ func RegisterUser(c fiber.Ctx) error {
 }
 
 func Login(c fiber.Ctx) error {
-	type request struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+
 	var body request
+	expTime := time.Hour * 24
 
 	if err := c.Bind().Body(&body); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -87,39 +83,23 @@ func Login(c fiber.Ctx) error {
 		})
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"userId": user.Id.Hex(),
-		"user":   user.Email,
-		"exp":    time.Now().Add(time.Hour * 24).Unix(),
-	})
+	bytes := make([]byte, 32)
 
-	t, err := token.SignedString(getJWTSecret())
-	if err != nil {
+	if _, err := rand.Read(bytes); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "could not generate token",
+			"error": "could not generate session ID",
 		})
 	}
 
-	c.Cookie(&fiber.Cookie{
-		Name:     "jwt",
-		Value:    t,
-		Path:     "/",
-		Expires:  time.Now().Add(time.Hour * 24),
-		HTTPOnly: true,
-	})
+	sessionId := hex.EncodeToString(bytes)
+
+	db.RedisAddSessionId(c, user.Id.Hex(), expTime, sessionId)
 
 	return c.JSON(fiber.Map{"message": "User succesfully logged in"})
 
 }
 
-func Logout(c fiber.Ctx) error {
-	c.Cookie(&fiber.Cookie{
-		Name:     "jwt",
-		Value:    "",
-		Path:     "/",
-		Expires:  time.Now().Add(-time.Hour),
-		HTTPOnly: true,
-	})
+func Logout(c fiber.Ctx) eror {
 
 	return c.JSON(fiber.Map{"message": "Logged out succesfully"})
 }
