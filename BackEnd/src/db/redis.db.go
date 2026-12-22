@@ -6,11 +6,12 @@ import (
 	"os"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 )
 
-var RD_client *redis.Client
+var rd_client *redis.Client
 
 func ConnectRedis() {
 	err := godotenv.Load()
@@ -26,7 +27,7 @@ func ConnectRedis() {
 		Password: Redis_pass,
 		DB:       0,
 	})
-	RD_client = rd
+	rd_client = rd
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -39,5 +40,19 @@ func ConnectRedis() {
 	}
 
 	log.Println("Redis connected : ", pong)
+}
 
+/*
+sessionID is the key for the set
+userId is the data for the set
+*/
+func RedisAddSessionId(c fiber.Ctx, userId string, expTime time.Duration, sessionID string) (string, error) {
+
+	result, err := rd_client.Set(c, "session:"+sessionID, userId, expTime).Result()
+	return result, err
+}
+
+func RedisIsSessioidValid(c fiber.Ctx, userId string, sessionID string) (bool, error) {
+	Result, err := rd_client.Get(c, "session:"+sessionID).Result()
+	return Result == userId, err
 }
