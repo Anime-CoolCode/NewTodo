@@ -16,11 +16,11 @@ func SetupApp() *fiber.App {
 	if err != nil {
 		log.Fatal("Error loading env files")
 	}
-	App := app.Group("/TodoFk")
+	App := app.Group("")
 
 	db.ConnectDB()
 
-	app.Get("/TodoFk", func(c fiber.Ctx) error {
+	app.Get("", func(c fiber.Ctx) error {
 		return c.SendString("hello")
 	})
 
