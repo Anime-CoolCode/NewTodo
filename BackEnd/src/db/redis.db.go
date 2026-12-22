@@ -52,7 +52,19 @@ func RedisAddSessionId(c fiber.Ctx, userId string, expTime time.Duration, sessio
 	return result, err
 }
 
-func RedisIsSessioidValid(c fiber.Ctx, userId string, sessionID string) (bool, error) {
-	Result, err := rd_client.Get(c, "session:"+sessionID).Result()
-	return Result == userId, err
+func RedisIsSessioidValid(c fiber.Ctx, sessionID string) (bool, string) {
+	result, err := rd_client.Get(c, "session:"+sessionID).Result()
+
+	if err != nil && err != redis.Nil {
+		return false, "redis error"
+	}
+	if err == redis.Nil || result == "" {
+		return false, "session non-existent"
+	}
+
+	return true, result
+}
+
+func RedisRemoveSession(c fiber.Ctx, sessionID string) error {
+	return rd_client.Del(c.Context(), sessionID).Err()
 }
