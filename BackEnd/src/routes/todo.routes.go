@@ -10,8 +10,8 @@ import (
 func TodoRoutes(app fiber.Router) {
 	todo := app.Group("/todo", middleware.AuthMiddleware)
 
-	todo.Get("/", middleware.AuthMiddleware, controllers.GetTodos)
-	todo.Post("/", middleware.AuthMiddleware, controllers.AddTodo)
-	todo.Delete("/:id", middleware.AuthMiddleware, controllers.DeleteTodo)
-	todo.Put("/:id", middleware.AuthMiddleware, controllers.UpdateTodo)
+	todo.Get("/", controllers.GetTodos)
+	todo.Post("/", controllers.AddTodo)
+	todo.Delete("/:id", controllers.DeleteTodo)
+	todo.Put("/:id", controllers.UpdateTodo)
 }
