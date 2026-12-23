@@ -3,24 +3,18 @@ package db
 import (
 	"context"
 	"log"
-	"os"
 	"time"
+	"todo/src/config"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 )
 
 var rd_client *redis.Client
 
 func ConnectRedis() {
-	err := godotenv.Load()
-	if err != nil {
-		log.Fatal("Couldn't load env")
-	}
-
-	Redis_add := os.Getenv("REDIS_ADD")
-	Redis_pass := os.Getenv("REDIS_PASS")
+	Redis_add := config.AppConfig.RedisAddr
+	Redis_pass := config.AppConfig.RedisPass
 
 	rd := redis.NewClient(&redis.Options{
 		Addr:     Redis_add,

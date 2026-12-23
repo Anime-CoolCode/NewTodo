@@ -4,10 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"os"
 	"time"
+	"todo/src/config"
 
-	"github.com/joho/godotenv"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
@@ -15,10 +14,8 @@ import (
 var DB *mongo.Database
 
 func ConnectDB() {
-	_ = godotenv.Load()
-
-	mongoURI := os.Getenv("mongo_URL")
-	dbNAME := os.Getenv("DB_NAME")
+	mongoURI := config.AppConfig.MongoURI
+	dbNAME := config.AppConfig.DBName
 
 	if mongoURI == "" || dbNAME == "" {
 		log.Fatal("DB credintials are Missing")

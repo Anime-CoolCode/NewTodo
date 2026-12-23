@@ -2,23 +2,19 @@ package main
 
 import (
 	"log"
-	"os"
 	"todo/src"
-
-	"github.com/joho/godotenv"
+	"todo/src/config"
 )
 
 func main() {
-	err := godotenv.Load()
-	if err != nil {
-		println("Could not load env : ", err)
-	}
+	cfg := config.LoadConfig()
+	addr := cfg.ServerAddr()
 
-	port := os.Getenv("Server_Port")
-	port = ":" + port
-	log.Println(port)
+	log.Println("Server address:", addr)
 
 	app := src.SetupApp()
+
 	println("Server Started")
-	app.Listen("127.0.0.1:3000")
+
+	app.Listen(addr)
 }

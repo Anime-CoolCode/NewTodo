@@ -1,20 +1,18 @@
 package src
 
 import (
-	"log"
+	"todo/src/config"
 	"todo/src/db"
 	"todo/src/routes"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/joho/godotenv"
 )
 
 func SetupApp() *fiber.App {
 	app := fiber.New()
 
-	err := godotenv.Load()
-	if err != nil {
-		log.Fatal("Error loading env files")
+	if config.AppConfig == nil {
+		config.LoadConfig()
 	}
 	App := app.Group("")
 
