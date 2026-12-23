@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"os"
 	"time"
@@ -67,7 +66,6 @@ func RedisIsSessioidValid(c fiber.Ctx, sessionID string) (bool, string) {
 }
 
 func RedisRemoveSession(c fiber.Ctx, sessionID string) error {
-	count, err := rd_client.Del(c, "session:"+sessionID).Result()
-	fmt.Println("count : ", count)
+	_, err := rd_client.Del(c, "session:"+sessionID).Result()
 	return err
 }

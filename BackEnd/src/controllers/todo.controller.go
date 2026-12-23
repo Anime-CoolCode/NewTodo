@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"log"
 	"todo/src/db"
 	"todo/src/models"
 
@@ -53,8 +52,6 @@ func AddTodo(c fiber.Ctx) error {
 func GetTodos(c fiber.Ctx) error {
 	userId := c.Locals("userid")
 
-	//log.Println("user Id : ", userId)
-
 	cursor, err := db.DB.Collection("todos").Find(c.Context(), bson.M{
 		"userId": userId,
 	})
@@ -81,8 +78,6 @@ func GetTodos(c fiber.Ctx) error {
 func DeleteTodo(c fiber.Ctx) error {
 	userId := c.Locals("userid")
 	todoId := c.Params("id")
-
-	log.Println("User Id : ", userId, "\nTodoId : ", todoId)
 
 	objId, err := bson.ObjectIDFromHex(todoId)
 	if err != nil {
@@ -118,8 +113,6 @@ func DeleteTodo(c fiber.Ctx) error {
 func UpdateTodo(c fiber.Ctx) error {
 	userId := c.Locals("userid")
 	todoId := c.Params("id")
-
-	log.Println("User Id : ", userId, "\nTodoId : ", todoId)
 
 	type messageBody struct {
 		Title       string `json:"Title"`
