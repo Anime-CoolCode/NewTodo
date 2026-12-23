@@ -1,0 +1,17 @@
+$kind: http-request
+name: localhost:3000/todo/6b2a8238ff5e86326e108ff3
+description: ""
+url: localhost:3000/todo/6b2a8238ff5e86326e108ff3
+method: DELETE
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\" : \"test@gmail.com\",\r
+
+    \    \"password\" : \"0000\",\r
+
+    \    \"sessionid\" : \"8dd72ead839d45aade6917f842993e4ec636646427321ae743b494a810ca85f8\"\r
+
+    }"
+order: 1000
