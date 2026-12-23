@@ -1,0 +1,646 @@
+openapi: 3.0.3
+info:
+  title: Todo Backend API
+  version: 1.0.0
+  description: |
+    API specification for all 10 endpoints implemented in the Go Fiber backend
+    (`BackEnd/src/routes/auth.routes.go` and `BackEnd/src/routes/todo.routes.go`).
+
+    ### Authentication Notes
+    Protected routes use `AuthMiddleware`, which expects a JSON request body containing
+    a valid `sessionid` string (stored in Redis under `session:<sessionid>` with a 24-hour TTL).
+    This applies to `GET /todo/` and `DELETE /todo/{id}` as well.
+
+    ### Field Casing Notes
+    - `POST /todo/` and `PUT /todo/{id}` bind capitalized JSON keys (`Title`, `Description`, `Status`).
+    - Responses return lowercase MongoDB document keys (`_id`, `title`, `description`, `status`, `userId`).
+
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local development server (hardcoded in server.go)
+
+tags:
+  - name: Auth
+    description: Authentication, session validation, and health endpoints
+  - name: Todos
+    description: Authenticated CRUD operations for user todos
+
+paths:
+  /auth/:
+    get:
+      tags:
+        - Auth
+      summary: Auth route ping
+      description: Basic test endpoint returning a static JSON greeting.
+      operationId: authPing
+      responses:
+        "200":
+          description: Auth router is reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: yo
+
+  /auth/health:
+    get:
+      tags:
+        - Auth
+      summary: Health check
+      description: Returns server health status.
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: health Ok
+
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      description: Creates a new user account in MongoDB with a bcrypt-hashed password (cost 14).
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+            example:
+              email: user@example.com
+              password: secretpassword
+      responses:
+        "200":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: user registered successfully
+        "400":
+          description: Invalid request body or user already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                parseError:
+                  value:
+                    error: Cannot parse request
+                userExists:
+                  value:
+                    error: User already exists
+        "500":
+          description: Database error while checking or creating user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                dbError:
+                  value:
+                    error: Database error
+                createError:
+                  value:
+                    error: cannot create user
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Log in a user
+      description: |
+        Authenticates a user by email and password. If a valid `sessionid` belonging
+        to the same user is already supplied in the request body, it returns that session
+        without creating a new one. Otherwise, it generates a 64-character hex session ID
+        and stores it in Redis for 24 hours.
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              email: user@example.com
+              password: secretpassword
+              sessionid: ""
+      responses:
+        "200":
+          description: Login succeeded or user already logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+              examples:
+                loggedIn:
+                  value:
+                    message: user succesfully logged in
+                    sessionid: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+                alreadyLoggedIn:
+                  value:
+                    message: user already logged in
+                    sessionid: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        "400":
+          description: Invalid request body or credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                parseError:
+                  value:
+                    error: Cannot parse request
+                userNotFound:
+                  value:
+                    error: invalid credentials 0
+                wrongPassword:
+                  value:
+                    error: invalid credentials
+        "500":
+          description: Failed to generate session ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: could not generate session ID
+
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Log out a user
+      description: Deletes the active session from Redis. Requires `AuthMiddleware`.
+      operationId: logoutUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRequest"
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Logged out succesfully
+        "400":
+          $ref: "#/components/responses/MiddlewareParseError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          description: Redis error while removing session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: could not logout due to internal error
+
+  /auth/testloggedin:
+    post:
+      tags:
+        - Auth
+      summary: Verify active session
+      description: Test endpoint protected by `AuthMiddleware` to verify that a `sessionid` is valid.
+      operationId: testLoggedIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRequest"
+      responses:
+        "200":
+          description: Session ID is valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: If you are seeing this sessionID is valid
+        "400":
+          $ref: "#/components/responses/MiddlewareParseError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /todo/:
+    get:
+      tags:
+        - Todos
+      summary: Get all todos for the authenticated user
+      description: |
+        Fetches all todo documents belonging to the user identified by `sessionid`.
+        Requires `AuthMiddleware` (JSON body with `sessionid`). Note that the handler
+        returns HTTP `202 Accepted` on success.
+      operationId: getTodos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRequest"
+      responses:
+        "202":
+          description: Todos fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodoListResponse"
+              example:
+                todo:
+                  - _id: 66f1a2b3c4d5e6f7a8b9c0d1
+                    title: Buy groceries
+                    description: Milk, eggs, bread
+                    status: incomplete
+                    userId: 66f1a2b3c4d5e6f7a8b9c000
+        "400":
+          $ref: "#/components/responses/MiddlewareParseError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          description: Failed to fetch or decode todos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                fetchError:
+                  value:
+                    error: could not fetch todos
+                parseError:
+                  value:
+                    error: cannot parse Todos
+
+    post:
+      tags:
+        - Todos
+      summary: Create a new todo
+      description: |
+        Creates a new todo item associated with the authenticated user.
+        If `Status` is omitted or not `"completed"` / `"incomplete"`, it defaults to `"incomplete"`.
+        Requires `AuthMiddleware`.
+      operationId: addTodo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTodoRequest"
+            example:
+              sessionid: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+              Title: Buy groceries
+              Description: Milk, eggs, bread
+              Status: incomplete
+      responses:
+        "201":
+          description: Todo created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateTodoResponse"
+              example:
+                message: todo successfully created
+                todo:
+                  _id: 66f1a2b3c4d5e6f7a8b9c0d1
+                  title: Buy groceries
+                  description: Milk, eggs, bread
+                  status: incomplete
+                  userId: 66f1a2b3c4d5e6f7a8b9c000
+        "400":
+          description: Cannot parse middleware or controller JSON body
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ErrorResponse"
+                  - type: object
+                    properties:
+                      err:
+                        type: string
+                    required:
+                      - err
+              examples:
+                middlewareParseError:
+                  value:
+                    error: cannot parse Request
+                controllerParseError:
+                  value:
+                    err: cannot parse json
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          description: Failed to insert todo into MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: could not create todo
+
+  /todo/{id}:
+    put:
+      tags:
+        - Todos
+      summary: Update an existing todo
+      description: |
+        Partially updates a todo owned by the authenticated user. At least one of
+        `Title`, `Description`, or `Status` must be a non-empty string. Requires `AuthMiddleware`.
+      operationId: updateTodo
+      parameters:
+        - $ref: "#/components/parameters/TodoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTodoRequest"
+            example:
+              sessionid: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+              Title: Buy groceries
+              Description: Milk, eggs, bread, butter
+              Status: completed
+      responses:
+        "200":
+          description: Todo updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: todo updated successfully
+        "400":
+          description: Invalid ID, unparseable body, empty update, or todo not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                middlewareParseError:
+                  value:
+                    error: cannot parse Request
+                invalidId:
+                  value:
+                    error: not a valid object id
+                bodyParseError:
+                  value:
+                    error: could not parse body
+                nothingToUpdate:
+                  value:
+                    error: nothing to update
+                notFound:
+                  value:
+                    error: cannot find todo
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          description: Failed to update todo in MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                updateError:
+                  value:
+                    error: cannot update todo
+                notModified:
+                  value:
+                    error: found todo but could not update it
+
+    delete:
+      tags:
+        - Todos
+      summary: Delete a todo
+      description: |
+        Deletes a todo owned by the authenticated user by its MongoDB ObjectID.
+        Requires `AuthMiddleware` (JSON body with `sessionid`).
+      operationId: deleteTodo
+      parameters:
+        - $ref: "#/components/parameters/TodoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRequest"
+      responses:
+        "200":
+          description: Todo deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: todo deleted successfully
+        "400":
+          description: Invalid request body, invalid ObjectID, or todo not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                middlewareParseError:
+                  value:
+                    error: cannot parse Request
+                invalidId:
+                  value:
+                    error: given id is not a vaild object id
+                notFound:
+                  value:
+                    error: could not find object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          description: Failed to delete todo from MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: could not delete todo
+
+components:
+  parameters:
+    TodoId:
+      name: id
+      in: path
+      required: true
+      description: MongoDB ObjectID hex string of the todo
+      schema:
+        type: string
+        example: 66f1a2b3c4d5e6f7a8b9c0d1
+
+  responses:
+    MiddlewareParseError:
+      description: AuthMiddleware could not parse the request body
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: cannot parse Request
+    UnauthorizedError:
+      description: Missing, invalid, or expired session ID (or Redis error)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            nonExistent:
+              value:
+                error: session non-existent
+            redisError:
+              value:
+                error: redis error
+
+  schemas:
+    MessageResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+
+    SessionRequest:
+      type: object
+      required:
+        - sessionid
+      properties:
+        sessionid:
+          type: string
+          description: Active 64-character hex session ID returned by /auth/login
+          example: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        sessionid:
+          type: string
+          description: Optional existing session ID to check if user is already logged in
+
+    LoginResponse:
+      type: object
+      required:
+        - message
+        - sessionid
+      properties:
+        message:
+          type: string
+        sessionid:
+          type: string
+
+    TodoStatus:
+      type: string
+      enum:
+        - completed
+        - incomplete
+
+    Todo:
+      type: object
+      properties:
+        _id:
+          type: string
+          description: MongoDB ObjectID
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/TodoStatus"
+        userId:
+          type: string
+          description: Hex ID of the owning user
+
+    TodoListResponse:
+      type: object
+      required:
+        - todo
+      properties:
+        todo:
+          type: array
+          items:
+            $ref: "#/components/schemas/Todo"
+
+    CreateTodoRequest:
+      type: object
+      required:
+        - sessionid
+      properties:
+        sessionid:
+          type: string
+        Title:
+          type: string
+        Description:
+          type: string
+        Status:
+          $ref: "#/components/schemas/TodoStatus"
+          description: Defaults to "incomplete" if omitted or invalid
+
+    CreateTodoResponse:
+      type: object
+      required:
+        - message
+        - todo
+      properties:
+        message:
+          type: string
+        todo:
+          $ref: "#/components/schemas/Todo"
+
+    UpdateTodoRequest:
+      type: object
+      required:
+        - sessionid
+      properties:
+        sessionid:
+          type: string
+        Title:
+          type: string
+        Description:
+          type: string
+        Status:
+          type: string
+          description: Valid values in model are "completed" or "incomplete"
